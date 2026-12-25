@@ -1,6 +1,7 @@
 """Tests for the Scenario class and the rescale_samples utility."""
 
 import copy
+import json
 import pickle
 
 import numpy as np
@@ -490,6 +491,17 @@ def test_scenario_from_seed_sequence_paired_replications():
     assert runs_gen[0].rng is not runs_gen[1].rng
     assert runs_gen[0].rng.random() == runs_gen[1].rng.random()
     assert shared_gen.random() == np.random.default_rng(42).random()
+
+
+@pytest.mark.parametrize("container", [list, tuple])
+def test_to_dict_with_numpy_integers_in_a_seed_sequence(container):
+    """NumPy integers inside a seed list or tuple must not break JSON export."""
+    scenario = Scenario(rng=container([np.int64(7), 42]))
+
+    data = json.loads(json.dumps(scenario.to_dict()))
+    restored = Scenario.from_dict(data)
+
+    assert restored.rng.random() == scenario.rng.random()
 
 
 def test_rescale_basic():
